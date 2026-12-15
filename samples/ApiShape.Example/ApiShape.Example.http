@@ -1,0 +1,37 @@
+@host = http://localhost:5080
+
+### Selected fields, nested objects and collections
+GET {{host}}/orders?fields=id,status,customer[name],lines[sku,quantity]
+
+### Every field except some
+GET {{host}}/orders?fields=lines,customer|i
+
+### Repeated parameters are joined
+GET {{host}}/orders?fields=id&fields=total
+
+### A malformed expression returns 400 problem details
+GET {{host}}/orders?fields=id[
+
+### Minimal API filter
+GET {{host}}/filtered/orders/7?fields=code,total
+
+### No fields: every DTO field, never entity-only ones
+GET {{host}}/filtered/orders/7
+
+### Streaming an IAsyncEnumerable
+GET {{host}}/orders/stream?fields=id,code
+
+### Cached JSON bytes
+GET {{host}}/cached/orders/7?fields=id,customer[name]
+
+### MVC controller
+GET {{host}}/mvc/orders?fields=id,code,customer[name]
+
+### MVC default fields
+GET {{host}}/mvc/orders/3
+
+### MVC opt-out
+GET {{host}}/mvc/orders/3/summary?fields=id
+
+### Select, SelectBatch and dictionary selection without HTTP
+GET {{host}}/examples

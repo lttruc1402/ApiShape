@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0;net9.0;net10.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The package and assembly are ApiShape.Core; the namespace stays ApiShape. -->
+    <RootNamespace>ApiShape</RootNamespace>
+    <PackageId>ApiShape.Core</PackageId>
+    <Description>Field selection for .NET objects: shape a response from an expression such as "id,customer[name],lines[sku]" into DTOs, dictionaries or JSON written straight to a Utf8JsonWriter, following the DTO's System.Text.Json contract. Cached plans, compiled hot paths, no DTO allocation for JSON.</Description>
+  </PropertyGroup>
+
+  <!-- netstandard2.0 (.NET Framework 4.6.2+, Mono, Unity): the APIs .NET 8+ has built in come from packages. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <PackageReference Include="System.Collections.Immutable" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Bcl.HashCode" Version="1.1.1" />
+    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ApiShape.Tests" />
+  </ItemGroup>
+
+</Project>
