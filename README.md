@@ -23,8 +23,8 @@ dotnet add package ApiShape.Core         # anything else
 
 | Package | Targets |
 |---|---|
-| `ApiShape.Core` | .NET 8, 9, 10 and .NET Standard 2.0 (.NET Framework 4.6.2+, Mono, Unity) |
-| `ApiShape.AspNetCore` | .NET 8, 9, 10 |
+| `ApiShape.Core` | .NET 8, 9, 10, 11 and .NET Standard 2.0 (.NET Framework 4.6.2+, Mono, Unity) |
+| `ApiShape.AspNetCore` | .NET 8, 9, 10, 11 |
 
 On .NET Standard the hot paths are still compiled where the runtime can compile expressions; on ahead-of-time
 platforms (such as IL2CPP) the reflection paths are used.

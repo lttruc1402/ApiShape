@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    # Linux runs .NET 8, 9 and 10; Windows also runs .NET Framework 4.8 (the netstandard2.0 build).
+    # Linux runs .NET 8, 9, 10 and 11; Windows also runs .NET Framework 4.8 (the netstandard2.0 build).
     strategy:
       fail-fast: false
       matrix:
@@ -24,6 +24,7 @@ jobs:
             8.0.x
             9.0.x
             10.0.x
+            11.0.x
       - run: dotnet restore
       - run: dotnet build -c Release --no-restore
       - run: dotnet test -c Release --no-build
