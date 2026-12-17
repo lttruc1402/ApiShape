@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
@@ -14,7 +14,7 @@ namespace ApiShape.AspNetCore;
 /// Register it for all controllers with <see cref="ApiShapeServiceCollectionExtensions.AddApiShapeFilter"/>, or per controller
 /// or action with <see cref="ApiShapeAttribute"/>.
 /// </summary>
-public sealed class ApiShapeResultFilter(FieldSelector selector, IOptions<ApiShapeWebOptions> webOptions) : IAsyncResultFilter
+public sealed class ApiShapeResultFilter(ApiShaper shaper, IOptions<ApiShapeWebOptions> webOptions) : IAsyncResultFilter
 {
     public Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
     {
@@ -42,7 +42,7 @@ public sealed class ApiShapeResultFilter(FieldSelector selector, IOptions<ApiSha
 
         try
         {
-            selector.ValidateFieldExpression(expression);
+            shaper.ValidateFieldExpression(expression);
         }
         catch (FormatException exception)
         {

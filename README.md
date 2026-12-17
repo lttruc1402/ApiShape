@@ -76,6 +76,23 @@ Only properties of the DTO can be selected, so entity-only data (password hashes
 client. Set `DefaultFieldExpression` (or `DefaultFields` on the attribute / filter) so that requests without `?fields=`
 are shaped too; when it is null they fall back to the normal formatters.
 
+### Shaping values yourself: `ApiShaper`
+
+`AddApiShape` registers a singleton `ApiShaper`, the app's field selector. Inject it to shape values outside a response,
+for example to cache the JSON. It writes with the app's JSON options (`ConfigureHttpJsonOptions`), so the bytes are the
+same as the response would be.
+
+```csharp
+app.MapGet("/cached/orders/{id:int}", (int id, string fields, OrderStore store, ApiShaper shaper, IMemoryCache cache) =>
+{
+    var bytes = cache.GetOrCreate((id, fields), _ => shaper.ToJsonBytes<Order, OrderDto>(store.Find(id)!, fields));
+    return Results.Bytes(bytes!, "application/json");
+});
+```
+
+`ApiShaper` has its own `FieldSelector` (`shaper.Selector`); no `FieldSelector` is registered, so one the app registers
+for other purposes neither affects responses nor is affected by `AddApiShape`.
+
 ## Without ASP.NET Core
 
 ```csharp
@@ -91,6 +108,12 @@ using (var writer = new Utf8JsonWriter(buffer))
     selector.WriteJson<Order, OrderDto>(writer, order, "id,customer[name]", JsonSerializerOptions.Web);
 byte[] json = buffer.WrittenSpan.ToArray();   // e.g. store in a cache
 ```
+
+## Upgrading from 1.x
+
+`AddApiShape` registers `ApiShaper` instead of `FieldSelector`. Inject `ApiShaper` where you injected `FieldSelector`;
+it has the same `Select`, `SelectBatch`, `WriteJson`, `WriteJsonArray` and `ValidateFieldExpression` methods, and
+`Selector` for the rest. `WriteJson` without options now uses the app's JSON options.
 
 ## Example
 

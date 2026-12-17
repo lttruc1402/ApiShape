@@ -59,8 +59,8 @@ public sealed class SelectedJsonResult : IResult, IActionResult, IStatusCodeHttp
     private async Task ExecuteCoreAsync(HttpContext httpContext, JsonSerializerOptions jsonOptions)
     {
         var services = httpContext.RequestServices;
-        var selector = services.GetService<FieldSelector>()
-            ?? throw new InvalidOperationException($"{nameof(FieldSelector)} is not registered. Call services.AddApiShape().");
+        var selector = (services.GetService<ApiShaper>()
+            ?? throw new InvalidOperationException($"{nameof(ApiShaper)} is not registered. Call services.AddApiShape().")).Selector;
         var webOptions = services.GetService<IOptions<ApiShapeWebOptions>>()?.Value ?? new ApiShapeWebOptions();
         var expression = FieldExpression ?? SelectionTarget.ReadFieldExpression(httpContext.Request, webOptions)
             ?? webOptions.DefaultFieldExpression ?? "|i";

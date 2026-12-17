@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -65,7 +65,7 @@ public sealed class WebFieldOrderTests : IAsyncLifetime
 
     private string Expected(object value)
     {
-        var selector = _app.Services.GetRequiredService<FieldSelector>();
+        var selector = _app.Services.GetRequiredService<ApiShaper>();
         var dtos = value is List<WriterSource> list
             ? (object)list.Select(item => selector.Select<WriterSource, WriterDto>(item, "|i")).ToList()
             : selector.Select<WriterSource, WriterDto>((WriterSource)value, "|i");

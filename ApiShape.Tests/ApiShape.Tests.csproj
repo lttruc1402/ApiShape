@@ -37,7 +37,7 @@
 
   <!-- ASP.NET Core does not run on .NET Framework; the rest of the suite does. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
-    <Compile Remove="AspNetCoreTests.cs;WebFieldOrderTests.cs" />
+    <Compile Remove="AspNetCoreTests.cs;WebFieldOrderTests.cs;ApiShaperTests.cs" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" />
   </ItemGroup>

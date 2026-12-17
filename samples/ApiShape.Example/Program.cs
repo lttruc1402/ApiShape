@@ -1,13 +1,11 @@
-using System.Buffers;
-using System.Text.Json;
-using ApiShape;
-using ApiShape.AspNetCore;
+﻿using ApiShape.AspNetCore;
 using ApiShape.Example.Models;
 using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// One FieldSelector for the app. Field names are camelCase, like the JSON clients receive.
+// Registers ApiShaper, the app's field selector (inject it to shape values yourself, as in 4 and 5 below).
+// Field names are camelCase, like the JSON clients receive.
 // DefaultFieldExpression = "|i": a request without ?fields= still gets the DTO shape (every DTO field), so entity-only
 // fields such as InternalNote or PasswordHash never reach the client. Leave it null to fall back to the normal formatters.
 builder.Services.AddApiShape(
@@ -38,12 +36,12 @@ app.MapGet("/orders/stream", (OrderStore store) => ApiShapeResults.Select<OrderD
 // 4. Caching the shaped JSON: write it once as UTF-8 bytes, then serve the bytes. Output is deterministic
 //    (fields follow the DTO's declaration order or the order the client asked for), so the bytes can be shared.
 //    GET /cached/orders/7?fields=id,customer[name]
-app.MapGet("/cached/orders/{id:int}", (int id, string? fields, OrderStore store, FieldSelector selector, IMemoryCache cache) =>
+app.MapGet("/cached/orders/{id:int}", (int id, string? fields, OrderStore store, ApiShaper shaper, IMemoryCache cache) =>
 {
     var expression = string.IsNullOrWhiteSpace(fields) ? "|i" : fields;
     try
     {
-        selector.ValidateFieldExpression(expression);
+        shaper.ValidateFieldExpression(expression);
     }
     catch (FormatException exception)
     {
@@ -53,13 +51,8 @@ app.MapGet("/cached/orders/{id:int}", (int id, string? fields, OrderStore store,
     var bytes = cache.GetOrCreate((id, expression), entry =>
     {
         entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
-        if (store.Find(id) is not { } order)
-            return null;
-
-        var buffer = new ArrayBufferWriter<byte>();
-        using (var writer = new Utf8JsonWriter(buffer))
-            selector.WriteJson<Order, OrderDto>(writer, order, expression, JsonSerializerOptions.Web);
-        return buffer.WrittenSpan.ToArray();
+        // Written with the app's JSON options, the same bytes SelectedJsonResult would send.
+        return store.Find(id) is { } order ? shaper.ToJsonBytes<Order, OrderDto>(order, expression) : null;
     });
 
     return bytes is null ? Results.NotFound() : Results.Bytes(bytes, "application/json");
@@ -68,12 +61,12 @@ app.MapGet("/cached/orders/{id:int}", (int id, string? fields, OrderStore store,
 // 5. Without HTTP: DTOs with only the selected properties set (the others keep their defaults), or a dictionary of
 //    just the selected values.
 //    GET /examples
-app.MapGet("/examples", (OrderStore store, FieldSelector selector) =>
+app.MapGet("/examples", (OrderStore store, ApiShaper shaper) =>
 {
     var order = store.Find(4)!;
-    var dto = selector.Select<Order, OrderDto>(order, "id,code,customer[name]");
-    var page = selector.SelectBatch<Order, OrderDto>(store.All().Take(3).ToList(), "id,total");
-    var values = selector.Select(order, "id,status,lines[sku]");
+    var dto = shaper.Select<Order, OrderDto>(order, "id,code,customer[name]");
+    var page = shaper.SelectBatch<Order, OrderDto>(store.All().Take(3).ToList(), "id,total");
+    var values = shaper.Select(order, "id,status,lines[sku]");
     return Results.Ok(new { dto, page, values });
 });
 
