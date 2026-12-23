@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag such as v1.0.0 to publish that version of ApiShape.Core and ApiShape.AspNetCore to nuget.org.
+# Push a tag such as v1.0.0 to publish that version of every ApiShape package to nuget.org.
 # Uses nuget.org Trusted Publishing (OIDC): no API key is stored. The trusted publishing policy on nuget.org must name
 # repository owner lttruc1402, repository ApiShape and workflow file release.yml.
 on:

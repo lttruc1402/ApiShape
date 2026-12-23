@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ApiShape.EntityFrameworkCore</RootNamespace>
+    <PackageId>ApiShape.EntityFrameworkCore</PackageId>
+    <Description>EF Core integration for ApiShape: turns a field expression such as "id,customer[name],lines[sku]" into the query's SELECT, so only the requested columns and joins are read from the database.</Description>
+    <PackageTags>$(PackageTags);efcore;entity-framework-core;iqueryable</PackageTags>
+  </PropertyGroup>
+
+  <!-- The EF Core version that ships with each .NET; apps may use a later one. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.11" Condition="'$(TargetFramework)' == 'net8.0'" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.0" Condition="'$(TargetFramework)' == 'net9.0'" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.0" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.0" Condition="'$(TargetFramework)' == 'net11.0'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ApiShape.Core\ApiShape.Core.csproj" />
+  </ItemGroup>
+
+</Project>

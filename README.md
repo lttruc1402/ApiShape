@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/lttruc1402/ApiShape/main/assets/ApiShape.Core.png" width="96" alt="ApiShape logo">
+
 # ApiShape
 
 Field selection for .NET. Give it an expression such as `id,customer[name],lines[sku]` and it shapes an object (or a
@@ -10,14 +12,17 @@ without creating the DTOs at all.
 - **Deterministic output**: fields follow the order you list them, or the DTO's declaration order, so the same data
   always produces the same bytes (safe to cache and share between instances).
 - **ASP.NET Core integration**: `?fields=` partial responses for minimal APIs and MVC, streamed to the response body.
+- **EF Core integration**: the fields become the query's `SELECT`, so only their columns are read from the database.
 
 | Package | |
 |---|---|
 | `ApiShape.Core` | `FieldSelector`: DTO, dictionary and JSON output. |
 | `ApiShape.AspNetCore` | `?fields=` for minimal APIs and MVC. |
+| `ApiShape.EntityFrameworkCore` | `SelectFields` for EF Core queries. |
 
 ```
 dotnet add package ApiShape.AspNetCore   # ASP.NET Core apps (includes ApiShape.Core)
+dotnet add package ApiShape.EntityFrameworkCore   # EF Core queries (includes ApiShape.Core)
 dotnet add package ApiShape.Core         # anything else
 ```
 
@@ -25,6 +30,7 @@ dotnet add package ApiShape.Core         # anything else
 |---|---|
 | `ApiShape.Core` | .NET 8, 9, 10, 11 and .NET Standard 2.0 (.NET Framework 4.6.2+, Mono, Unity) |
 | `ApiShape.AspNetCore` | .NET 8, 9, 10, 11 |
+| `ApiShape.EntityFrameworkCore` | .NET 8, 9, 10, 11 with the EF Core of the same version |
 
 On .NET Standard the hot paths are still compiled where the runtime can compile expressions; on ahead-of-time
 platforms (such as IL2CPP) the reflection paths are used.
@@ -40,7 +46,8 @@ platforms (such as IL2CPP) the reflection paths are used.
 | `lines,customer\|i` | every field except `lines` and `customer` |
 | `customer[email]\|i` | every field, and every `customer` field except `email` |
 
-The separators can be changed in `FieldSelectorOptions`.
+A field listed more than once is selected once: `customer[name],customer[email]` is `customer[name,email]`. The separators
+can be changed in `FieldSelectorOptions`.
 
 ## ASP.NET Core
 
@@ -93,6 +100,34 @@ app.MapGet("/cached/orders/{id:int}", (int id, string fields, OrderStore store, 
 `ApiShaper` has its own `FieldSelector` (`shaper.Selector`); no `FieldSelector` is registered, so one the app registers
 for other purposes neither affects responses nor is affected by `AddApiShape`.
 
+## EF Core
+
+`SelectFields` turns the expression into the query's `SELECT`. Filter, sort and page first, then select:
+
+```csharp
+app.MapGet("/orders", (string fields, ShopContext db, ApiShaper shaper) =>
+    ApiShapeResults.Select<OrderDto>(
+        db.Orders.OrderBy(order => order.Id).Take(20).SelectFields<Order, OrderDto>(shaper.Selector, fields)));
+```
+
+`?fields=id,customer[name]` reads two columns and joins one table:
+
+```sql
+SELECT "o"."Id", "c"."Id" IS NULL, "c"."Name" FROM ... LEFT JOIN "Customers" AS "c" ON ...
+```
+
+`SelectFields` returns DTOs whose other properties keep their defaults; `ApiShapeResults.Select` (or the filter) then
+leaves those out of the JSON. A malformed expression throws `FormatException` when `SelectFields` is called.
+
+- Converters (`AddConverter`) run on the client, after their column is read.
+- A property EF Core does not map (one computed in C#) makes it read the whole entity.
+- `|i`, and a nested object selected whole, read every field the DTO has, joins included. A DTO that contains itself
+  cannot be selected whole (`NotSupportedException`): list its fields, or exclude the recursive one.
+- Several collections in one selection multiply rows; add `AsSplitQuery()`.
+- Fields come from the declared entity type, not from derived types.
+
+Without the package, `selector.CreateProjection<Order, OrderDto>(fields)` gives the expression for any LINQ provider.
+
 ## Without ASP.NET Core
 
 ```csharp
@@ -118,7 +153,7 @@ it has the same `Select`, `SelectBatch`, `WriteJson`, `WriteJsonArray` and `Vali
 ## Example
 
 [`samples/ApiShape.Example`](samples/ApiShape.Example) is a runnable web API covering minimal APIs, MVC, streaming,
-caching the shaped JSON and use without HTTP. Run it and try the requests in
+EF Core, caching the shaped JSON and use without HTTP. Run it and try the requests in
 [`ApiShape.Example.http`](samples/ApiShape.Example/ApiShape.Example.http):
 
 ```

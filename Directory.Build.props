@@ -3,7 +3,7 @@
   <!-- Shared by every project in the repository. Package metadata only applies to the packable libraries. -->
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Authors>lttruc1402</Authors>
     <Copyright>Copyright (c) 2026 lttruc1402</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -11,6 +11,7 @@
     <RepositoryUrl>https://github.com/lttruc1402/ApiShape</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <PackageTags>field-selection;partial-response;projection;dto;json;sparse-fieldsets;aspnetcore</PackageTags>
 
     <!-- Source Link (built into the .NET SDK), symbols and deterministic CI builds. -->
@@ -29,6 +30,8 @@
 
   <ItemGroup Condition="'$(IsPackable)' != 'false'">
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Visible="false" />
+    <!-- Each package has its own icon, named after its project. -->
+    <None Include="$(MSBuildThisFileDirectory)assets\$(MSBuildProjectName).png" Pack="true" PackagePath="\icon.png" Visible="false" />
   </ItemGroup>
 
 </Project>

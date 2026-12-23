@@ -24,6 +24,9 @@ GET {{host}}/orders/stream?fields=id,code
 ### Cached JSON bytes
 GET {{host}}/cached/orders/7?fields=id,customer[name]
 
+### EF Core: only the selected columns are read from the database
+GET {{host}}/db/orders?fields=id,status,customer[name]
+
 ### MVC controller
 GET {{host}}/mvc/orders?fields=id,code,customer[name]
 

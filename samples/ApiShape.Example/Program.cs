@@ -1,5 +1,7 @@
 ﻿using ApiShape.AspNetCore;
 using ApiShape.Example.Models;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,7 +18,15 @@ builder.Services.AddProblemDetails();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<OrderStore>();
 
+// An SQLite database that lives in memory for as long as this connection is open.
+using var connection = new SqliteConnection("Data Source=:memory:");
+connection.Open();
+builder.Services.AddDbContext<ShopContext>(options => options.UseSqlite(connection));
+
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+    scope.ServiceProvider.GetRequiredService<ShopContext>().Seed(app.Services.GetRequiredService<OrderStore>());
 
 // 1. Minimal API, explicit result: the fields come from ?fields=, every field when there is none.
 //    GET /orders?fields=id,status,customer[name]
@@ -68,6 +78,23 @@ app.MapGet("/examples", (OrderStore store, ApiShaper shaper) =>
     var page = shaper.SelectBatch<Order, OrderDto>(store.All().Take(3).ToList(), "id,total");
     var values = shaper.Select(order, "id,status,lines[sku]");
     return Results.Ok(new { dto, page, values });
+});
+
+// 6. EF Core: the fields become the query's SELECT, so only their columns (and joins) are read. The SQL is in the log.
+//    SelectFields leaves the other DTO properties at their defaults; ApiShapeResults.Select leaves them out of the JSON.
+//    GET /db/orders?fields=id,status,customer[name]
+app.MapGet("/db/orders", (string? fields, ShopContext db, ApiShaper shaper) =>
+{
+    var expression = string.IsNullOrWhiteSpace(fields) ? "|i" : fields;
+    try
+    {
+        return ApiShapeResults.Select<OrderDto>(
+            db.Orders.OrderBy(order => order.Id).Take(10).SelectFields<Order, OrderDto>(shaper.Selector, expression));
+    }
+    catch (FormatException exception)
+    {
+        return Results.Problem(exception.Message, statusCode: StatusCodes.Status400BadRequest);
+    }
 });
 
 app.MapControllers();

@@ -37,7 +37,7 @@ internal static class CollectionConverterFactory
             .Invoke(null, [outputType, materialize])!;
     }
 
-    private static Type? GetEnumerableElementType(Type type)
+    internal static Type? GetEnumerableElementType(Type type)
     {
         if (IsGenericEnumerable(type))
             return type.GetGenericArguments()[0];

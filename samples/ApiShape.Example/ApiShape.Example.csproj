@@ -9,6 +9,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\ApiShape.AspNetCore\ApiShape.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\ApiShape.EntityFrameworkCore\ApiShape.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
   </ItemGroup>
 
 </Project>
