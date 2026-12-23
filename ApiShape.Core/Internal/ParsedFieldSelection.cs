@@ -23,6 +23,7 @@ internal sealed class ParsedFieldSelection
         }
 
         Root = Parse(fieldText, exclude, options);
+        MergeRepeatedFields(Root);
     }
 
     private static SelectionScope Parse(ReadOnlySpan<char> fieldText, bool exclude, FieldSelectorOptions options)
@@ -87,6 +88,26 @@ internal sealed class ParsedFieldSelection
             throw InvalidExpression($"'{options.NestedFieldStartDelimiter}' is not closed", fieldText.Length);
 
         return root;
+    }
+
+    /// <summary>
+    /// Leaves each field once per level, where it was first named: "a[x],a[y]" becomes "a[x,y]", and "a" together with
+    /// "a[x]" is the whole of "a". Runs before the tree is shared, with an explicit stack since nesting is up to the caller.
+    /// </summary>
+    private static void MergeRepeatedFields(SelectionScope root)
+    {
+        Stack<SelectionScope> pending = new();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var scope = pending.Pop();
+            scope.MergeRepeatedFields();
+            foreach (var field in scope.Fields)
+            {
+                if (field.Children is { } children)
+                    pending.Push(children);
+            }
+        }
     }
 
     private static FormatException InvalidExpression(string reason, int position)

@@ -31,6 +31,30 @@ internal sealed class SelectionScope(bool exclude)
     internal void Add(FieldSelectionNode field) => _fields.Add(field);
 
     /// <summary>
+    /// Merges fields of this level that have the same name into the first of them. Nested lists are joined, still
+    /// unmerged themselves; a field named without a nested list is selected (or excluded) whole.
+    /// </summary>
+    internal void MergeRepeatedFields()
+    {
+        if (_fields.Count < 2)
+            return;
+
+        Dictionary<string, FieldSelectionNode> firstByName = new(_fields.Count, StringComparer.Ordinal);
+        _fields.RemoveAll(field =>
+        {
+            if (firstByName.TryAdd(field.Name, field))
+                return false;
+
+            var first = firstByName[field.Name];
+            if (first.Children is not null && field.Children is not null)
+                first.Children._fields.AddRange(field.Children._fields);
+            else
+                first.Children = null;
+            return true;
+        });
+    }
+
+    /// <summary>
     /// Matches this scope against the members a type offers, in output order: the listed order when picking,
     /// the type's order when excluding. Each match carries the nested scope it continues into, if any.
     /// </summary>

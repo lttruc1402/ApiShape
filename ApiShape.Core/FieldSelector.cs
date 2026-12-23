@@ -16,8 +16,7 @@ public sealed partial class FieldSelector
 {
     private readonly Func<string, string> _convertPropertyName;
     private readonly FieldSelectorOptions _options;
-    private readonly ConcurrentDictionary<string, ParsedFieldSelection> _parsedFieldsByExpression = new(StringComparer.Ordinal);
-    private int _cachedExpressionSlots;
+    private readonly ExpressionCache _parsedExpressions;
 
     public FieldSelector() : this(new FieldSelectorOptions())
     {
@@ -28,10 +27,13 @@ public sealed partial class FieldSelector
     {
         ArgumentNullException.ThrowIfNull(options);
         _options = options.Snapshot();
+        _parsedExpressions = new ExpressionCache(_options.MaxCachedExpressions);
         _convertPropertyName = _options.PropertyNamingPolicy ?? (static propertyName => propertyName);
     }
 
-    internal int CachedExpressionCount => _parsedFieldsByExpression.Count;
+    internal int CachedExpressionCount => _parsedExpressions.Count;
+
+    internal bool IsExpressionCached(string expression) => _parsedExpressions.Contains(expression);
 
     /// <summary>Builds and caches the mapping between two types ahead of the first selection.</summary>
     public FieldSelector PrepareMapping(Type sourceType, Type targetType)
@@ -144,23 +146,9 @@ public sealed partial class FieldSelector
     private ParsedFieldSelection GetOrParseFields(string expression)
     {
         ArgumentNullException.ThrowIfNull(expression);
-        if (_parsedFieldsByExpression.TryGetValue(expression, out var cached))
-            return cached;
-
-        var parsed = new ParsedFieldSelection(expression, _options);
-
-        // Reserve a slot first so concurrent callers cannot push the cache past its limit.
-        if (Interlocked.Increment(ref _cachedExpressionSlots) > _options.MaxCachedExpressions)
-        {
-            Interlocked.Decrement(ref _cachedExpressionSlots);
-            return parsed;
-        }
-
-        if (_parsedFieldsByExpression.TryAdd(expression, parsed))
-            return parsed;
-
-        Interlocked.Decrement(ref _cachedExpressionSlots);
-        return _parsedFieldsByExpression[expression];
+        return _parsedExpressions.TryGet(expression, out var cached)
+            ? cached
+            : _parsedExpressions.Add(expression, new ParsedFieldSelection(expression, _options));
     }
 
     private static Type GetSourceType<TSource>(TSource source)

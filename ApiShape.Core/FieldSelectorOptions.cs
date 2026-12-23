@@ -22,8 +22,9 @@ public sealed class FieldSelectorOptions
     public Func<string, string>? PropertyNamingPolicy { get; set; }
 
     /// <summary>
-    /// How many distinct field expressions a selector keeps parsed. Expressions past the limit are parsed on every call,
-    /// so untrusted input (e.g. a query string) cannot grow memory without bound. Zero disables the cache.
+    /// How many distinct field expressions a selector keeps parsed. Past the limit, a new expression replaces one that has
+    /// not been used recently, so untrusted input (e.g. a query string) cannot grow memory without bound. Zero disables
+    /// the cache.
     /// </summary>
     public int MaxCachedExpressions { get; set; } = DefaultMaxCachedExpressions;
 
